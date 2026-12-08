@@ -1,0 +1,84 @@
+{
+  "_comment": "Desired end state for per-environment log indexes. Only the 'current' facts were read from Datadog (read-only). Fields marked basis=proposal are recommendations, not observed facts.",
+  "evaluation_order_note": "Datadog evaluates indexes top to bottom; a log is stored in the first index whose filter matches. Per-env indexes must sit above 'main'.",
+  "indexes": [
+    {
+      "name": "mmcorp-prd-critical",
+      "action": "keep (no change)",
+      "current": {"filter_query": "env:prd status:(emergency OR alert OR critical OR error OR warn)", "num_retention_days": 15, "daily_limit": 2500000, "exclusion_filter_count": 5},
+      "source": "get_datadog_log_index (observed)"
+    },
+    {
+      "name": "mmcorp-prd-operational",
+      "action": "keep (no change)",
+      "current": {"filter_query": "env:prd (status:notice OR (source:otlp_log_ingestion -service:services-audit-server))", "num_retention_days": 15, "daily_limit": 10000000, "exclusion_filter_count": 3},
+      "source": "get_datadog_log_index (observed)"
+    },
+    {
+      "name": "mmcorp-pre",
+      "action": "create",
+      "filter_query": "env:pre",
+      "num_retention_days": 7,
+      "daily_limit": 2000000,
+      "basis": "retention and limit are proposals; the filter reflects env:pre observed in logs",
+      "observed_7d_stored_logs": 7830484,
+      "carry_over_exclusion_filters_from_main": [
+        {"name": "Keep all Kubernetes events (must stay first)", "query": "service:k8s-events", "sample_rate": 0.0},
+        {"name": "env:pre debug logging (off at source pending)", "query": "env:pre status:debug", "sample_rate": 0.99},
+        {"name": "Exclude 95% logs for env:pre", "query": "env:pre", "sample_rate": 0.95}
+      ],
+      "source_of_exclusions": "get_datadog_log_index on 'main' (observed)"
+    },
+    {
+      "name": "mmcorp-int",
+      "action": "create",
+      "filter_query": "env:int",
+      "num_retention_days": 7,
+      "daily_limit": 500000,
+      "basis": "retention and limit are proposals; the filter reflects env:int observed in logs",
+      "observed_7d_stored_logs": 1116367,
+      "carry_over_exclusion_filters_from_main": [
+        {"name": "Keep all Kubernetes events (must stay first)", "query": "service:k8s-events", "sample_rate": 0.0},
+        {"name": "Exclude 95% logs for env:int", "query": "env:int", "sample_rate": 0.95}
+      ],
+      "source_of_exclusions": "get_datadog_log_index on 'main' (observed)"
+    },
+    {
+      "name": "mmcorp-trn",
+      "action": "create",
+      "filter_query": "env:trn",
+      "num_retention_days": 7,
+      "daily_limit": 100000,
+      "basis": "retention and limit are proposals; the filter reflects env:trn observed in logs",
+      "observed_7d_stored_logs": 269439,
+      "carry_over_exclusion_filters_from_main": [
+        {"name": "Keep all Kubernetes events (must stay first)", "query": "service:k8s-events", "sample_rate": 0.0},
+        {"name": "Training env 95% exclusion filter", "query": "env:trn", "sample_rate": 0.95}
+      ],
+      "source_of_exclusions": "get_datadog_log_index on 'main' (observed)"
+    },
+    {
+      "name": "mmcorp-noenv",
+      "action": "create",
+      "filter_query": "-env:*",
+      "num_retention_days": 15,
+      "daily_limit": 500000,
+      "basis": "retention and limit are proposals; 410,931 untagged stored logs observed over 7 days, mostly cloudwatch, postgresql, vpc, glue, rds",
+      "observed_7d_stored_logs": 410931,
+      "purpose": "Isolates logs with no env tag so they can be fixed at source. Routes them out of 'main' without changing what is kept.",
+      "carry_over_exclusion_filters_from_main": [
+        {"name": "vpc flow - empty records (NODATA/SKIPDATA)", "query": "source:vpc status:(warn OR info)", "sample_rate": 1.0},
+        {"name": "vpc flow - routine ACCEPT traffic (metric kept)", "query": "source:vpc @vpc.action:ACCEPT", "sample_rate": 1.0},
+        {"name": "glue INFO chatter", "query": "source:glue @level:INFO", "sample_rate": 1.0}
+      ],
+      "source_of_exclusions": "get_datadog_log_index on 'main' (observed)"
+    },
+    {
+      "name": "main",
+      "action": "keep as catch-all; move below the new per-env indexes",
+      "current": {"filter_query": "", "num_retention_days": 15, "exclusion_filter_count": 22},
+      "source": "get_datadog_log_index (observed)",
+      "note": "Its env:pre, env:int, env:trn exclusions become redundant once those indexes exist. Remove them only in a later, separately approved change."
+    }
+  ]
+}
