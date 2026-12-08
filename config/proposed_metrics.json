@@ -1,0 +1,70 @@
+{
+  "_comment": "Proposed log-based metrics. observed_7d_matches are stored-log counts from read-only aggregateLogs calls on 2026-12-08. A log-based metric only counts logs ingested after it is created; these counts are not backfilled history.",
+  "metrics": [
+    {
+      "name": "mmcorp.logs.prd.error_or_worse",
+      "type": "count",
+      "query": "env:prd status:(emergency OR alert OR critical OR error)",
+      "group_by": ["service"],
+      "observed_7d_matches": 1262698,
+      "why": "Headline production error rate by service; source for an alert on error spikes"
+    },
+    {
+      "name": "mmcorp.logs.pre.error_or_worse",
+      "type": "count",
+      "query": "env:pre status:(emergency OR alert OR critical OR error)",
+      "group_by": ["service"],
+      "observed_7d_matches": 26013,
+      "why": "Pre-production error volume, to catch regressions before prd"
+    },
+    {
+      "name": "mmcorp.logs.int.error_or_worse",
+      "type": "count",
+      "query": "env:int status:(emergency OR alert OR critical OR error)",
+      "group_by": ["service"],
+      "observed_7d_matches": 3938,
+      "why": "Integration environment error volume"
+    },
+    {
+      "name": "mmcorp.logs.trn.error_or_worse",
+      "type": "count",
+      "query": "env:trn status:(emergency OR alert OR critical OR error)",
+      "group_by": ["service"],
+      "observed_7d_matches": 425,
+      "why": "Training environment error volume"
+    },
+    {
+      "name": "mmcorp.logs.prd.warn",
+      "type": "count",
+      "query": "env:prd status:warn",
+      "group_by": ["service"],
+      "observed_7d_matches": 3407343,
+      "why": "Warning volume in prd, to track noise; very high, so review before alerting on it"
+    },
+    {
+      "name": "mmcorp.logs.noenv",
+      "type": "count",
+      "query": "-env:*",
+      "group_by": ["service"],
+      "observed_7d_matches": 410931,
+      "why": "Governance metric: logs missing an env tag. Target: trend to zero."
+    },
+    {
+      "name": "mmcorp.corbas.error_kind",
+      "type": "count",
+      "query": "source:corbas @error.kind:*",
+      "group_by": ["error.kind"],
+      "observed_7d_matches": 2630,
+      "why": "Corbas exception kinds; error.kind is extracted by the 'corbas' pipeline (observed)"
+    },
+    {
+      "name": "mmcorp.k8s.complete_timing.duration",
+      "type": "distribution",
+      "query": "source:otlp_log_ingestion @duration:* @http.url:*",
+      "measure": "@duration",
+      "group_by": ["service"],
+      "observed_7d_matches": 5143892,
+      "why": "Request latency distribution from COMPLETE timing lines, extracted by pipeline '40 | k8s | shared | parse timings' (observed). Unverified: whether an env tag is set on these logs; do not group by env until checked. Group by http.url is high cardinality; avoid."
+    }
+  ]
+}
