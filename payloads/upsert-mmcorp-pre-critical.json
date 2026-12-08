@@ -1,0 +1,38 @@
+{
+  "index_name": "mmcorp-pre-critical",
+  "filter_query": "env:pre status:(emergency OR alert OR critical OR error OR warn)",
+  "num_retention_days": 15,
+  "daily_limit": 2500000,
+  "exclusion_filters": [
+    {
+      "name": "reportserver FATAL url-handler noise (99% - ticket open)",
+      "query": "service:reportserver.synchronousrequest.properties.env_production status:emergency \"could not find a url handler\"",
+      "sample_rate": 0.99,
+      "is_enabled": true
+    },
+    {
+      "name": "cacapp cosmetic JSF warns",
+      "query": "service:web.cacapp status:warn (\"JSF1095\" OR \"Invalid tag found\" OR \"Invalid HTML; bare lessthan\" OR \"Unable to find component\" OR \"determine sort property\" OR \"ALT attribute is missing\")",
+      "sample_rate": 1,
+      "is_enabled": true
+    },
+    {
+      "name": "cacapp nginx 404 and buffering noise",
+      "query": "service:web.cacapp status:warn (\"javax.faces.resource\" OR \"buffered to a temporary file\")",
+      "sample_rate": 1,
+      "is_enabled": true
+    },
+    {
+      "name": "glue 'Skipping Partition - no new files' WARN noise",
+      "query": "source:glue status:warn \"Skipping Partition\"",
+      "sample_rate": 1,
+      "is_enabled": true
+    },
+    {
+      "name": "newbusiness hardcoded-override WARN noise (counted by mmcorp.newbusiness.override.count)",
+      "query": "service:servers.newbusiness status:warn \"TEMPORARY OVERRIDE\"",
+      "sample_rate": 1,
+      "is_enabled": true
+    }
+  ]
+}

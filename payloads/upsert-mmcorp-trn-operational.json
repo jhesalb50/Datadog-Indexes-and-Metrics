@@ -1,0 +1,26 @@
+{
+  "index_name": "mmcorp-trn-operational",
+  "filter_query": "env:trn (status:notice OR (source:otlp_log_ingestion -service:services-audit-server))",
+  "num_retention_days": 15,
+  "daily_limit": 10000000,
+  "exclusion_filters": [
+    {
+      "name": "reportingservices-ack reportError bean-init chatter (99.9% of service)",
+      "query": "service:reportingservices-ack (\"setting date on reportError\" OR \"Creating reportError bean\")",
+      "sample_rate": 1,
+      "is_enabled": true
+    },
+    {
+      "name": "configuration-server per-request property lookup + actuator trace lines",
+      "query": "service:services-configuration-server (\"Retrieved properties\" OR \"Retrieving properties\" OR \"properties complete for\" OR \"BEGIN: /api\" OR \"COMPLETE: /api\" OR \"/actuator/\" OR \"TASK NAME\")",
+      "sample_rate": 1,
+      "is_enabled": true
+    },
+    {
+      "name": "static-content nginx asset access logs (keep 1% sample)",
+      "query": "service:static-content",
+      "sample_rate": 0.99,
+      "is_enabled": true
+    }
+  ]
+}
